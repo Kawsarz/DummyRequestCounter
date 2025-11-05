@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: counter-service
+spec:
+  selector:
+    app: counter
+  ports:
+  - port: 5000
+    targetPort: 5000
+    protocol: TCP
+    # you may omit nodePort to let Kubernetes assign one, or set a specific value in the valid NodePort range (30000-32767).
+    nodePort: 30080
+  type: NodePort

@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: counter-deployment
+  labels:
+    app: counter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: counter
+  template:
+    metadata:
+      labels:
+        app: counter
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: Always
+      containers:
+        - name: counter-app
+          image: kawsarz/tp4:latest   # update this tag (see “Push image” below)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: REDIS_HOST
+              value: "redis-service"
+            - name: REDIS_PORT
+              value: "6379"
+            - name: LOG_PATH
+              value: "/var/log/app/app.log"
+          volumeMounts:
+            - name: app-logs
+              mountPath: /var/log/app
+          readinessProbe:
+            httpGet: { path: "/", port: 5000 }
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: "/", port: 5000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+        - name: log-sidecar
+          image: busybox
+          command: ["sh", "-c", "touch /var/log/app/app.log; tail -n+1 -F /var/log/app/app.log"]
+          volumeMounts:
+            - name: app-logs
+              mountPath: /var/log/app
+
+      volumes:
+        - name: app-logs
+          emptyDir: {}
